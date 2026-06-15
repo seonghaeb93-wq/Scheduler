@@ -117,12 +117,17 @@ window.App.components.MonthlyCalendar = (function () {
       if (colIdx === 6) cls += ' monthly-cell--sat';
       if (colIdx === 0) cls += ' monthly-cell--sun';
 
+      var holiday = (App.holidayUtils && isThisMonth) ? App.holidayUtils.getHoliday(dateStr) : null;
+      if (holiday) cls += ' monthly-cell--holiday';
+
       var lunar = App.lunarUtils.getLunarDate(dateStr);
       var lunarHtml = lunar
         ? '<span class="cell-lunar">' + (lunar.isLeap ? '윤' : '') + lunar.month + '.' + lunar.day + '</span>'
         : '';
+      var holidayHtml = holiday ? '<span class="cell-holiday">' + escHtml(holiday) + '</span>' : '';
       return '<div class="' + cls + '" data-date="' + dateStr + '">' +
         '<span class="monthly-cell-num">' + d.getDate() + lunarHtml + '</span>' +
+        holidayHtml +
       '</div>';
     }).join('');
 
@@ -161,13 +166,13 @@ window.App.components.MonthlyCalendar = (function () {
     var singlesHtml = weekDays.map(function (d) {
       var dateStr     = du.toDateString(d);
       var isThisMonth = d.getMonth() === month;
-      var events      = isThisMonth ? (singleMap[dateStr] || []) : [];
+      var events      = singleMap[dateStr] || [];
 
       var otherCls = !isThisMonth ? ' monthly-cell--other-month' : '';
       var attr = ' data-date="' + dateStr + '"';
       if (!events.length) return '<div class="monthly-singles-cell' + otherCls + '"' + attr + '></div>';
 
-      return '<div class="monthly-singles-cell"' + attr + '>' +
+      return '<div class="monthly-singles-cell' + otherCls + '"' + attr + '>' +
         '<div class="mc-events">' +
           events.map(function (s) {
             var recCls = s.isRecurring

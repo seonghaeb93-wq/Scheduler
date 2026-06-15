@@ -487,10 +487,12 @@ window.App.components.ScheduleInput = (function () {
               },
             });
           } else {
-            var rangeOpts = {
-              mode:      'range',
-              triggerEl: calBtn,
-              onSelect:  function (s, en) {
+            App.components.DatePicker.open({
+              mode:         'range',
+              triggerEl:    calBtn,
+              initialStart: startDate,
+              initialEnd:   startDate !== endDate ? endDate : null,
+              onSelect:     function (s, en) {
                 startDate = s;
                 endDate   = en;
                 var sEl = container.querySelector('#si-start-text');
@@ -498,16 +500,7 @@ window.App.components.ScheduleInput = (function () {
                 if (sEl) sEl.value = s;
                 if (eEl) eEl.value = en;
               },
-            };
-            if (startDate === endDate) {
-              // Same start/end: pre-lock start, skip straight to end-date selection
-              rangeOpts.pendingStart = startDate;
-            } else {
-              // Already has a real range: show it highlighted
-              rangeOpts.initialStart = startDate;
-              rangeOpts.initialEnd   = endDate;
-            }
-            App.components.DatePicker.open(rangeOpts);
+            });
           }
         });
       }

@@ -134,6 +134,7 @@ window.App.pages.Dday = (function () {
     var items = state.schedules.filter(function (s) {
       if (s.listType && s.listType !== 'todo') return false;
       if (s.isRecurring) return false;
+      if (s.todoCompleted) return false;
       // 진행 중인 기간 일정 (시작됐지만 아직 안 끝남)
       if (s.endDate && s.startDate < today && s.endDate >= today) return true;
       return s.startDate >= range.start && s.startDate <= range.end;
@@ -177,6 +178,7 @@ window.App.pages.Dday = (function () {
           '<div class="dday-item__right">' +
             '<span class="dday-item__badge' + (isToday ? ' dday-item__badge--today' : '') + '">' + dday + '</span>' +
             '<div class="dday-item__actions">' +
+              '<button class="daily-item__done" data-done="' + s.id + '" title="완료">&#10003;</button>' +
               '<button class="daily-item__edit" data-edit="' + s.id + '" title="수정">&#9998;</button>' +
               '<button class="daily-item__del"  data-del="'  + s.id + '" title="삭제">&#128465;</button>' +
             '</div>' +
@@ -184,6 +186,13 @@ window.App.pages.Dday = (function () {
         '</div>';
       }).join('') +
       '</div>';
+
+    listEl.querySelectorAll('.daily-item__done').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        App.store.completeTodo(this.dataset.done);
+      });
+    });
 
     listEl.querySelectorAll('[data-edit]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {

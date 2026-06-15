@@ -140,12 +140,18 @@ window.App.components.WeeklyCalendar = (function () {
         if (i === 5) cls += ' weekly-cell--sat';
         else if (i === 6) cls += ' weekly-cell--sun';
         if (isToday) cls += ' weekly-cell--today';
+
+        var holiday = App.holidayUtils ? App.holidayUtils.getHoliday(dateStr) : null;
+        if (holiday) cls += ' weekly-cell--holiday';
+
         var lunar = App.lunarUtils.getLunarDate(dateStr);
         var lunarHtml = lunar
           ? '<span class="cell-lunar">' + (lunar.isLeap ? '윤' : '') + lunar.month + '.' + lunar.day + '</span>'
           : '';
+        var holidayHtml = holiday ? '<span class="cell-holiday">' + escHtml(holiday) + '</span>' : '';
         return '<div class="' + cls + '" data-date="' + dateStr + '">' +
           '<span class="weekly-cell-num">' + d.getDate() + lunarHtml + '</span>' +
+          holidayHtml +
         '</div>';
       }).join('');
 

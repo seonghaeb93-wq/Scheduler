@@ -98,6 +98,14 @@ window.App.store = (function () {
     });
   }
 
+  function completeTodo(id) {
+    setState({
+      schedules: state.schedules.map(function (s) {
+        return s.id === id ? Object.assign({}, s, { todoCompleted: true }) : s;
+      }),
+    });
+  }
+
   function completeSomday(id) {
     setState({
       schedules: state.schedules.map(function (s) {
@@ -147,6 +155,7 @@ window.App.store = (function () {
     addSchedule:         addSchedule,
     deleteSchedule:      deleteSchedule,
     updateSchedule:      updateSchedule,
+    completeTodo:        completeTodo,
     completeSomday:      completeSomday,
     undoCompleteSomday:  undoCompleteSomday,
     setSomedayOrder:     setSomedayOrder,

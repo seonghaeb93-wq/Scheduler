@@ -5,6 +5,7 @@ window.App.pages.Settings = (function () {
   var cu = App.colorUtils;
   var unsub = null;
   var newKwColor = 0;
+  var themeExpanded = false;
 
   function mount(container) {
     render(container);
@@ -29,14 +30,39 @@ window.App.pages.Settings = (function () {
     attachListeners(container, settings);
   }
 
+  var COLOR_THEMES = [
+    { key: 'pink', label: 'Pink', swatchCls: 'theme-color-swatch--pink' },
+  ];
+
   function renderThemeSection(settings) {
+    var isColorTheme = COLOR_THEMES.some(function (t) { return t.key === settings.theme; });
+    var expandCls = themeExpanded ? ' theme-expand-btn--active' : '';
+
+    var colorSectionHtml = '';
+    if (themeExpanded) {
+      colorSectionHtml = '<div class="theme-color-section">' +
+        COLOR_THEMES.map(function (t) {
+          var isOn = settings.theme === t.key;
+          return '<div class="theme-color-item">' +
+            '<span class="theme-color-swatch ' + t.swatchCls + '"></span>' +
+            '<span class="theme-color-label">' + t.label + '</span>' +
+            '<button class="app-toggle' + (isOn ? ' on' : '') + '" data-color-theme="' + t.key + '"></button>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
     return '<div class="settings-section">' +
-      '<div class="settings-section-title">테마</div>' +
+      '<div class="settings-section-title">' +
+        '<span>Thema</span>' +
+        '<button class="theme-expand-btn' + expandCls + '" id="theme-expand-btn"></button>' +
+      '</div>' +
       '<div class="settings-body">' +
         '<div class="theme-toggle">' +
-          '<button class="theme-btn' + (settings.theme === 'light' ? ' theme-btn--active' : '') + '" data-theme="light">라이트</button>' +
-          '<button class="theme-btn' + (settings.theme === 'dark' ? ' theme-btn--active' : '') + '" data-theme="dark">다크</button>' +
+          '<button class="theme-btn' + (settings.theme === 'light' ? ' theme-btn--active' : '') + '" data-theme="light">White</button>' +
+          '<button class="theme-btn' + (settings.theme === 'dark' ? ' theme-btn--active' : '') + '" data-theme="dark">Dark</button>' +
         '</div>' +
+        colorSectionHtml +
       '</div>' +
     '</div>';
   }
@@ -107,13 +133,20 @@ window.App.pages.Settings = (function () {
           '<div class="keyword-color-select" id="kw-color-select">' + colorBtns + '</div>' +
           '<button class="btn btn--primary" id="kw-add-btn">추가</button>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;margin-bottom:4px">' +
-          '<span style="font-size:.9rem;color:var(--text2)">메모 키워드 색상 연동</span>' +
-          '<button class="app-toggle' + (settings.memoKeywordColor ? ' on' : '') + '" id="memo-kw-toggle"></button>' +
+        '<div class="settings-toggle-row" style="margin-top:14px">' +
+          '<div class="settings-toggle-header">' +
+            '<span style="font-size:.9rem;color:var(--text2)">메모 키워드 색상 연동</span>' +
+            '<button class="app-toggle' + (settings.memoKeywordColor ? ' on' : '') + '" id="memo-kw-toggle"></button>' +
+          '</div>' +
+          '<p class="settings-toggle-desc">일정 제목에 키워드가 포함되면 색상이 자동으로 설정됩니다.</p>' +
         '</div>' +
-        '<p style="font-size:.78rem;color:var(--text3);margin-top:6px">' +
-          '일정 제목에 키워드가 포함되면 색상이 자동으로 설정됩니다.' +
-        '</p>' +
+        '<div class="settings-toggle-row">' +
+          '<div class="settings-toggle-header">' +
+            '<span style="font-size:.9rem;color:var(--text2)">키워드 삭제 시 색상 초기화</span>' +
+            '<button class="app-toggle' + (settings.keywordResetOnDelete ? ' on' : '') + '" id="kw-reset-toggle"></button>' +
+          '</div>' +
+          '<p class="settings-toggle-desc">키워드 삭제 시 해당 키워드로 지정된 일정의 색상을 기본값으로 되돌립니다.</p>' +
+        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -157,7 +190,17 @@ window.App.pages.Settings = (function () {
       });
     });
 
-    // theme
+    // theme expand button
+    var expandBtn = container.querySelector('#theme-expand-btn');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        themeExpanded = !themeExpanded;
+        render(container);
+      });
+    }
+
+    // base theme (light / dark)
     container.querySelectorAll('[data-theme]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var newSettings = Object.assign({}, settings, { theme: this.dataset.theme });
@@ -165,13 +208,41 @@ window.App.pages.Settings = (function () {
       });
     });
 
+    // color themes (pink, ...)
+    container.querySelectorAll('[data-color-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var key = this.dataset.colorTheme;
+        var newTheme = settings.theme === key ? 'light' : key;
+        App.store.setState({ settings: Object.assign({}, settings, { theme: newTheme }) });
+      });
+    });
+
     // delete keyword
     container.querySelectorAll('[data-del-kw]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var idx = parseInt(this.dataset.delKw, 10);
+        var mapping = settings.keywordMappings[idx];
         var mappings = settings.keywordMappings.filter(function (_, i) { return i !== idx; });
-        var newSettings = Object.assign({}, settings, { keywordMappings: mappings });
-        App.store.setState({ settings: newSettings });
+        App.store.setState({ settings: Object.assign({}, settings, { keywordMappings: mappings }) });
+
+        if (settings.keywordResetOnDelete && mapping) {
+          var kw = mapping.keyword.toLowerCase();
+          var ci = mapping.colorIndex;
+          var schedules = App.store.getState().schedules;
+          var changed = schedules.some(function (s) {
+            return s.colorIndex === ci && s.title && s.title.toLowerCase().indexOf(kw) !== -1;
+          });
+          if (changed) {
+            App.store.setState({
+              schedules: schedules.map(function (s) {
+                return (s.colorIndex === ci && s.title && s.title.toLowerCase().indexOf(kw) !== -1)
+                  ? Object.assign({}, s, { colorIndex: null })
+                  : s;
+              })
+            });
+          }
+        }
       });
     });
 
@@ -204,6 +275,15 @@ window.App.pages.Settings = (function () {
         e.stopPropagation();
         var newSettings = Object.assign({}, settings, { memoKeywordColor: !settings.memoKeywordColor });
         App.store.setState({ settings: newSettings });
+      });
+    }
+
+    // keyword reset on delete toggle
+    var kwResetToggle = container.querySelector('#kw-reset-toggle');
+    if (kwResetToggle) {
+      kwResetToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        App.store.setState({ settings: Object.assign({}, settings, { keywordResetOnDelete: !settings.keywordResetOnDelete }) });
       });
     }
 

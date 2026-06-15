@@ -28,6 +28,7 @@ window.App.components.DailyList = (function () {
       var today = du.todayString();
       var visible = schedules.filter(function (s) {
         if (s.listType && s.listType !== 'todo') return false;
+        if (s.todoCompleted) return false;
         if (s.isRecurring) {
           if (!s.recurringDays || s.recurringDays.length === 0) return false;
           var recStart = s.recurringFrom || s.startDate;
@@ -91,6 +92,7 @@ window.App.components.DailyList = (function () {
             '</div>' +
             '<div class="daily-item__actions">' +
               (s.memo ? '<button class="daily-item__memo-btn" data-memo-id="' + s.id + '" title="메모 보기">메모</button>' : '') +
+              '<button class="daily-item__done" data-done="' + s.id + '" title="완료">&#10003;</button>' +
               '<button class="daily-item__edit" data-edit="' + s.id + '" title="수정">&#9998;</button>' +
               '<button class="daily-item__del"  data-del="'  + s.id + '" title="삭제">&#128465;</button>' +
             '</div>' +
@@ -209,6 +211,13 @@ window.App.components.DailyList = (function () {
             item.appendChild(box);
             this.textContent = '닫기';
           }
+        });
+      });
+
+      container.querySelectorAll('.daily-item__done').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          App.store.completeTodo(this.dataset.done);
         });
       });
 
