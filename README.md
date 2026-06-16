@@ -1,3 +1,5 @@
+<img src="https://img.shields.io/badge/javascript-#F7DF1E?style=flat-square&logo=기술스택아이콘&logoColor=white"/>
+
 # Scheduler
 
 개인 일정 관리 웹 앱. 별도 서버 없이 `index.html`을 브라우저에서 바로 실행하며, 모든 데이터는 `localStorage`에 저장됩니다.
