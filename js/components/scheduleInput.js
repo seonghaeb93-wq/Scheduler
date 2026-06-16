@@ -21,8 +21,10 @@ window.App.components.ScheduleInput = (function () {
 
     // --- component state ---
     var SI_OPEN_KEY = 'sched_si_open';
-    var isOpen = false; // 기본 접힘
-    try { var _saved = localStorage.getItem(SI_OPEN_KEY); if (_saved !== null) isOpen = JSON.parse(_saved); } catch(e) {}
+    var isOpen = !showToggle; // 토글 없으면 항상 펼침
+    if (showToggle) {
+      try { var _saved = localStorage.getItem(SI_OPEN_KEY); if (_saved !== null) isOpen = JSON.parse(_saved); } catch(e) {}
+    }
     var title      = '';
     var listType   = 'todo'; // 'todo' | 'someday'
     var dateMode   = 'single';
