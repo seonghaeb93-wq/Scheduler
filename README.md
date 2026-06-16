@@ -1,4 +1,4 @@
-<img src="https://img.shields.io/badge/javascript-#F7DF1E?style=flat-square&logo=기술스택아이콘&logoColor=white"/>
+
 
 # Scheduler
 
